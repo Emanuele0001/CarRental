@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rental Car</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body.light {
+      background: #ffffff;
+      color: #000;
+    }
+    body.dark {
+      background: #121212;
+      color: #fff;
+    }
+    .card {
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+      transition: transform 0.2s;
+    }
+    .card:hover { transform: scale(1.03); }
+    .card img {
+      border-radius: 10px;
+      height: 180px;
+      object-fit: cover;
+    }
+  </style>
+</head>
+<body class="light">
+
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center">
+    <h1> Car Marketplace</h1>
+    <button class="btn btn-dark" onclick="toggleMode()">🌙 / ☀️</button>
+  </div>
+
+  <!-- Form -->
+  <div class="card p-4 mt-3">
+    <h4>Add / Edit Car</h4>
+    <div class="row">
+      <div class="col-md-3"><input type="text" id="make" class="form-control mb-2" placeholder="Make"></div>
+      <div class="col-md-3"><input type="text" id="model" class="form-control mb-2" placeholder="Model"></div>
+      <div class="col-md-2"><input type="number" id="year" class="form-control mb-2" placeholder="Year"></div>
+      <div class="col-md-2"><input type="number" id="price" class="form-control mb-2" placeholder="Price"></div>
+      <div class="col-md-2"><input type="text" id="image" class="form-control mb-2" placeholder="Image URL"></div>
+    </div>
+    <button class="btn btn-success" onclick="saveCar()">Save</button>
+  </div>
+
+  <!-- Controls -->
+  <div class="mt-4">
+    <input type="text" id="search" class="form-control mb-2" placeholder="Search..." onkeyup="displayCars()">
+    <label>Filter by Price: <span id="priceValue"></span></label>
+    <input type="range" id="priceRange" min="0" max="100000" step="1000" oninput="displayCars()">
+  </div>
+
+  <!-- Car List -->
+  <div id="carList" class="row mt-4"></div>
+</div>
+
+<script>
+  let cars = JSON.parse(localStorage.getItem('cars')) || [];
+  let favorites = JSON.parse(localStorage.getItem('favorites')) || [];
+  let editId = null;
+
+  function saveCar() {
+    const make = makeEl.value;
+    const model = modelEl.value;
+    const year = yearEl.value;
+    const price = priceEl.value;
+    const image = imageEl.value || 'https://via.placeholder.com/300';
+
+    if (!make || !model || !year || !price) return alert('Fill all fields');
+
+    if (editId) {
+      cars = cars.map(c => c.id === editId ? { id: editId, make, model, year, price, image } : c);
+      editId = null;
+    } else {
+      cars.push({ id: Date.now(), make, model, year, price, image });
+    }
+
+    localStorage.setItem('cars', JSON.stringify(cars));
+    clearForm();
+    displayCars();
+  }
+
+  function editCar(id) {
+    const c = cars.find(x => x.id === id);
+    makeEl.value = c.make;
+    modelEl.value = c.model;
+    yearEl.value = c.year;
+    priceEl.value = c.price;
+    imageEl.value = c.image;
+    editId = id;
+  }
+
+  function deleteCar(id) {
+    cars = cars.filter(c => c.id !== id);
+    localStorage.setItem('cars', JSON.stringify(cars));
+    displayCars();
+  }
+
+  function toggleFavorite(id) {
+    if (favorites.includes(id)) {
+      favorites = favorites.filter(f => f !== id);
+    } else {
+      favorites.push(id);
+    }
+    localStorage.setItem('favorites', JSON.stringify(favorites));
+    displayCars();
+  }
+
+  function toggleMode() {
+    document.body.classList.toggle('dark');
+    document.body.classList.toggle('light');
+  }
+
+  function clearForm() {
+    makeEl.value = modelEl.value = yearEl.value = priceEl.value = imageEl.value = '';
+  }
+
+  const makeEl = document.getElementById('make');
+  const modelEl = document.getElementById('model');
+  const yearEl = document.getElementById('year');
+  const priceEl = document.getElementById('price');
+  const imageEl = document.getElementById('image');
+
+  function displayCars() {
+    const list = document.getElementById('carList');
+    const search = document.getElementById('search').value.toLowerCase();
+    const maxPrice = document.getElementById('priceRange').value;
+    document.getElementById('priceValue').innerText = maxPrice + '€';
+
+    list.innerHTML = '';
+
+    cars
+      .filter(c => (c.make.toLowerCase().includes(search) || c.model.toLowerCase().includes(search)) && c.price <= maxPrice)
+      .forEach(car => {
+        const isFav = favorites.includes(car.id);
+        list.innerHTML += `
+          <div class="col-md-4">
+            <div class="card p-3">
+              <img src="${car.image}" class="mb-2">
+              <h5>${car.make} ${car.model}</h5>
+              <p>Year: ${car.year}</p>
+              <p>Price: €${car.price}</p>
+              <div class="d-flex justify-content-between">
+                <button class="btn btn-warning" onclick="editCar(${car.id})"><i class="fa fa-edit"></i></button>
+                <button class="btn btn-danger" onclick="deleteCar(${car.id})"><i class="fa fa-trash"></i></button>
+                <button class="btn ${isFav ? 'btn-success' : 'btn-outline-success'}" onclick="toggleFavorite(${car.id})">❤️</button>
+              </div>
+            </div>
+          </div>`;
+      });
+  }
+
+  document.getElementById('priceRange').value = 100000;
+  displayCars();
+</script>
+
+</body>
+</html>
